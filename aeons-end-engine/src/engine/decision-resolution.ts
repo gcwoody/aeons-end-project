@@ -1262,6 +1262,8 @@ function resolvePendingDecision(
       if (effect.restoreToSourceAfterSelection) {
         resolution.effectPlayerId = resolution.sourcePlayerId ?? currentPlayerId
       }
+      // Keep following effects and turn transitions behind the card's discard flight.
+      if (removed.length > 0) addRemainingEffects(resolution, [{ kind: 'await_card_motions' }])
       return [`Discarded ${removed.map(id => getCard(id).name).join(', ')}`, ...runEffectResolution(g, resolution)]
     }
     if (effect.kind === 'draw_and_discard_cards') {
@@ -1271,6 +1273,7 @@ function resolvePendingDecision(
       }
       const target = getPlayer(g, resolution.effectPlayerId ?? currentPlayerId)
       const removed = discardSelectedCards(g, target.id, selected, true)
+      if (removed.length > 0) addRemainingEffects(resolution, [{ kind: 'await_card_motions' }])
       return [`${target.mageType} discards ${removed.map(id => getCard(id).name).join(', ')}`, ...runEffectResolution(g, resolution)]
     }
     if (effect.kind === 'reveal_top_cards_for_discard') {
@@ -1588,6 +1591,7 @@ function resolvePendingDecision(
         return [`Choose exactly ${amount} card(s) to discard collectively`]
       }
       const removed = discardCollectiveCards(g, selected, true)
+      if (removed.length > 0) addRemainingEffects(resolution, [{ kind: 'await_card_motions' }])
       return [`Players collectively discard ${removed.map(id => getCard(id).name).join(', ')}`, ...runEffectResolution(g, resolution)]
     }
     if (effect.kind === 'deal_gravehold_damage_with_gem_discard') {
@@ -1597,6 +1601,13 @@ function resolvePendingDecision(
       }
       const removed = discardCollectiveCards(g, selected, true)
       const damage = Math.max(0, effect.amount - selected.length * effect.reductionPerGem)
+      if (removed.length > 0) {
+        addRemainingEffects(resolution, [
+          { kind: 'await_card_motions' },
+          { kind: 'deal_damage', amount: damage, target: 'gravehold' },
+        ])
+        return [`Discarded ${removed.map(id => getCard(id).name).join(', ')} to reduce damage`, ...runEffectResolution(g, resolution)]
+      }
       const message = dealDamage(g, { kind: 'gravehold', id: 'gravehold', label: 'Gravehold' }, damage)
       return [`Discarded ${removed.map(id => getCard(id).name).join(', ')} to reduce damage`, message, ...runEffectResolution(g, resolution)]
     }

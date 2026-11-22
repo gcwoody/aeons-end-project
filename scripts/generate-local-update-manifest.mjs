@@ -4,10 +4,10 @@ import { dirname, extname, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const outputPath = resolve(projectRoot, 'local-update-manifest.tsv')
+const outputPath = resolve(projectRoot, 'windows-cmd-launcher', 'local-update-manifest.tsv')
 const imageExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.svg'])
 const candidatePaths = [
-  'play-local-demo.ps1',
+  'windows-cmd-launcher/play-local-demo.ps1',
 ]
 
 function toManifestPath(absolutePath) {
@@ -59,7 +59,7 @@ async function hashFile(absolutePath) {
 
 async function main() {
   normalizeTextPayload('local-demo-site/index.html')
-  normalizeTextPayload('play-local-demo.ps1')
+  normalizeTextPayload('windows-cmd-launcher/play-local-demo.ps1')
 
   const payloadFiles = []
   for (const relativePath of candidatePaths) {

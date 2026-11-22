@@ -1,35 +1,43 @@
 # Aeon's End Digital Demo
 
+An unofficial digital demo of *Aeon's End*. One player controls two different Mages against one Nemesis.
+
+Online demo: [Play Aeon's End Digital](https://aeons-end-demo.xiaoas.xyz/).
+
 ## 中文
 
-这是《Aeon's End》的非官方网页试玩版。目前由一名玩家控制两位 Mage，共同对抗 Nemesis。
+### Windows 10/11：Electron 桌面客户端
 
-在线游玩：[打开试玩页面](https://aeons-end-demo.xiaoas.xyz/)。
+从项目维护者提供的分享渠道获取 `Aeons-End-Digital-Windows-x64.zip`，完整解压后双击 `AeonsEnd.exe`。GitHub 的源码压缩包不包含这个已构建的 Electron 客户端。替换新版文件时保留同目录下的 `profile/` 文件夹，以保留本地存档。
 
-### Windows 本地游玩
+客户端主菜单的 **Check for Updates** 目前只是约 1 秒的演示动画，不会联网检查或下载更新。更新桌面客户端请获取新版完整压缩包。
 
-1. [下载最新 friend-preview 项目压缩包](https://github.com/gcwoody/aeons-end-project/archive/refs/heads/friend-preview.zip)，并解压全部文件。
-2. 双击项目根目录中的 `Play Aeon's End Demo.cmd`。
-3. 首次启动会检查并下载缺少或有变化的游戏文件。之后每次启动都会检查更新，只下载有变化的文件；如果暂时无法联网，会尝试启动本地已有版本。
-4. 游戏会自动在浏览器中打开。游玩时请保留弹出的命令窗口；关闭窗口即可停止游戏。
+### Windows 7：CMD 浏览器启动器
 
-启动游戏不需要安装 Node.js 或 npm。卡牌图片从本地文件读取，以加快加载速度。存档保存在当前浏览器中。
+1. 下载并解压 [friend-preview 分支项目压缩包](https://github.com/gcwoody/aeons-end-project/archive/refs/heads/friend-preview.zip)。
+2. 打开 `windows-cmd-launcher` 文件夹，双击其中的 `Play Aeon's End Demo.cmd`。
+3. 启动器最多用 3 秒连接 GitHub 并读取更新清单。无法及时连接时，如果本地网页和图片文件完整，就跳过更新并使用本地版本；连接成功后只下载缺少或内容变化的游戏文件。
+4. 游戏会在浏览器中打开。游玩期间保持 CMD 窗口开启；关闭窗口会停止本地游戏服务。
 
-已经下载过旧版本的玩家无需重新下载图片包：请分别下载最新的 [CMD 启动器](https://raw.githubusercontent.com/gcwoody/aeons-end-project/friend-preview/Play%20Aeon%27s%20End%20Demo.cmd) 和 [更新脚本](https://raw.githubusercontent.com/gcwoody/aeons-end-project/friend-preview/update-local-demo.ps1)，将它们放进已有项目根目录（替换旧 CMD），再运行启动器。后续启动会跟随 `friend-preview` 分支更新。
+启动器兼容旧版 PowerShell，不需要安装 Node.js 或 npm。游戏从本地读取图片；存档保存在当前浏览器中。CMD、PowerShell 脚本和更新清单集中放在 `windows-cmd-launcher` 文件夹中。若启动文件已过时，请从 `friend-preview` 分支下载该文件夹中的新版文件并替换。
+
+目录调整发布后，旧版启动器仍会查询旧位置的更新清单。已有玩家第一次需要下载新版完整压缩包并从新目录启动；之后再使用新版 CMD 增量更新。
 
 ## English
 
-This is an unofficial browser demo of *Aeon's End*. One player controls both Mages as they work together to defeat a Nemesis.
+### Windows 10/11: Electron desktop client
 
-Play online: [Open the demo](https://aeons-end-demo.xiaoas.xyz/).
+Get the `Aeons-End-Digital-Windows-x64.zip` package from the project maintainer's distribution channel, extract it, then double-click `AeonsEnd.exe`. The GitHub source archive does not contain the built Electron client. Preserve the `profile/` folder beside the executable when replacing the package to keep local saves.
 
-### Play locally on Windows
+The main-menu **Check for Updates** button currently plays a roughly one-second demo animation. It does not connect to an update server or download files. Get the latest complete package to update the desktop client.
 
-1. [Download the latest friend-preview project ZIP](https://github.com/gcwoody/aeons-end-project/archive/refs/heads/friend-preview.zip) and extract all files.
-2. Double-click `Play Aeon's End Demo.cmd` in the project folder.
-3. On first launch, the updater checks for missing or changed game files. Later launches download only changed files. If the network is unavailable, it tries to start the installed version.
-4. The game opens in your browser. Keep the command window open while you play; close it to stop the game.
+### Windows 7: CMD browser launcher
 
-You do not need to install Node.js or npm. Card images load from local files for faster access. Saves are stored in your browser.
+1. Download and extract the [friend-preview branch archive](https://github.com/gcwoody/aeons-end-project/archive/refs/heads/friend-preview.zip).
+2. Open the `windows-cmd-launcher` folder and double-click `Play Aeon's End Demo.cmd`.
+3. The launcher spends up to 3 seconds connecting to GitHub and reading the update manifest. If it cannot connect in time, it starts the local copy when the required game files are present. When connected, it downloads only missing or changed game files.
+4. The game opens in your browser. Keep the CMD window open while playing; closing it stops the local game server.
 
-Players with an older local copy do not need to download the image package again. Download the latest [CMD launcher](https://raw.githubusercontent.com/gcwoody/aeons-end-project/friend-preview/Play%20Aeon%27s%20End%20Demo.cmd) and [updater script](https://raw.githubusercontent.com/gcwoody/aeons-end-project/friend-preview/update-local-demo.ps1), put them in the existing project folder (replace the old CMD), and run the launcher. Future launches follow the `friend-preview` branch.
+The launcher supports older PowerShell versions and does not require Node.js or npm. Images load from local files; saves remain in the browser. The CMD file, PowerShell scripts, and update manifest are grouped in `windows-cmd-launcher`. If an older launcher cannot update itself, replace the files in that folder with the latest versions from the `friend-preview` branch.
+
+After this folder-layout change is published, older launchers will still look for the manifest at its previous path. Existing players need to download and launch the new complete archive once; subsequent updates can use the new CMD updater.

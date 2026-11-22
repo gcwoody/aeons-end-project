@@ -3330,6 +3330,29 @@ export function getMainPhaseActionHint(g: GameState, playerId: string): MainPhas
     }
   }
 
+  // Some Nemeses expose a purchasable specific pile during the Main Phase.
+  // Include it in the same action scan as the Market so automatic end-turn
+  // guidance does not skip legal buys from piles such as The Timeless's Exiled
+  // pile or the Devoured pile.
+  if (g.currentTurn === playerId && g.currentPhase === 'main') {
+    const specificPileKind = getNemesisDefinition(g.nemesis.definitionId)?.specificPileKind
+    const specificPileCardId = g.nemesis.strikeDeck[0]
+    if ((specificPileKind === 'devoured' || specificPileKind === 'exiled') && specificPileCardId) {
+      const card = getCard(specificPileCardId)
+      const spendType: SpendType = card.type === 'gem' ? 'gem'
+        : card.type === 'spell' ? 'spell'
+          : card.type === 'relic' ? 'relic' : 'general'
+      const cost = card.cost + (specificPileKind === 'exiled' ? 1 : 0)
+      if (getSpendableAether(p, spendType) >= cost) {
+        return {
+          targetId: 'nemesis-specific-pile',
+          viewPlayerId: playerId,
+          label: `Buy ${card.name} from the ${specificPileKind === 'exiled' ? 'Exiled' : 'Devoured'} pile`,
+        }
+      }
+    }
+  }
+
   // Can focus or open a breach
   const breachAether = getSpendableAether(p, 'breach')
   for (const b of p.breaches) {

@@ -59,10 +59,10 @@ async function main() {
 
   const requiredFiles = [
     portableExe,
-    resolve(repositoryRoot, 'Play Aeon\'s End Demo.cmd'),
-    resolve(repositoryRoot, 'play-local-demo.ps1'),
-    resolve(repositoryRoot, 'update-local-demo.ps1'),
-    resolve(repositoryRoot, 'local-update-manifest.tsv'),
+    resolve(repositoryRoot, 'windows-cmd-launcher', 'Play Aeon\'s End Demo.cmd'),
+    resolve(repositoryRoot, 'windows-cmd-launcher', 'play-local-demo.ps1'),
+    resolve(repositoryRoot, 'windows-cmd-launcher', 'update-local-demo.ps1'),
+    resolve(repositoryRoot, 'windows-cmd-launcher', 'local-update-manifest.tsv'),
     resolve(repositoryRoot, 'local-demo-site', 'index.html'),
     resolve(repositoryRoot, 'image-database'),
   ]
@@ -88,10 +88,12 @@ async function main() {
 
   await cp(resolve(repositoryRoot, 'local-demo-site'), resolve(stagingRoot, 'local-demo-site'), { recursive: true })
   await copyImageDatabase(resolve(repositoryRoot, 'image-database'), resolve(stagingRoot, 'image-database'))
-  await cp(resolve(repositoryRoot, 'local-update-manifest.tsv'), resolve(stagingRoot, 'local-update-manifest.tsv'))
-  await cp(resolve(repositoryRoot, 'Play Aeon\'s End Demo.cmd'), resolve(stagingRoot, 'Play Aeon\'s End Demo.cmd'))
-  await cp(resolve(repositoryRoot, 'play-local-demo.ps1'), resolve(stagingRoot, 'play-local-demo.ps1'))
-  await cp(resolve(repositoryRoot, 'update-local-demo.ps1'), resolve(stagingRoot, 'update-local-demo.ps1'))
+  const launcherSupportDirectory = resolve(stagingRoot, 'windows-cmd-launcher')
+  await mkdir(launcherSupportDirectory, { recursive: true })
+  await cp(resolve(repositoryRoot, 'windows-cmd-launcher', 'local-update-manifest.tsv'), resolve(launcherSupportDirectory, 'local-update-manifest.tsv'))
+  await cp(resolve(repositoryRoot, 'windows-cmd-launcher', 'Play Aeon\'s End Demo.cmd'), resolve(stagingRoot, 'Play Aeon\'s End Demo.cmd'))
+  await cp(resolve(repositoryRoot, 'windows-cmd-launcher', 'play-local-demo.ps1'), resolve(launcherSupportDirectory, 'play-local-demo.ps1'))
+  await cp(resolve(repositoryRoot, 'windows-cmd-launcher', 'update-local-demo.ps1'), resolve(launcherSupportDirectory, 'update-local-demo.ps1'))
   await writeFile(resolve(stagingRoot, 'START-HERE.txt'), '\uFEFF' + [
     'Aeon\'s End Digital — 本地游玩说明',
     '',
@@ -103,7 +105,8 @@ async function main() {
     '浏览器游玩期间，请保持命令窗口开启；关闭窗口会停止本地游戏服务。',
     '',
     '两个启动方式共用 local-demo-site 和 image-database 文件夹，请勿移动或删除这些文件。',
-    'CMD 启动器会检查 GitHub 上的更新；无法连接时会继续使用压缩包内的完整本地版本。',
+    'windows-cmd-launcher 文件夹存放 CMD 启动器使用的脚本和版本清单，请勿移动或删除。',
+    'CMD 启动器会用 3 秒检查 GitHub 更新；超时后直接使用压缩包内的完整本地版本。',
     '桌面客户端目前不支持自动更新；更新客户端程序时请下载新版完整压缩包。',
     '程序尚未进行代码签名，Windows 可能会显示安全提示或未知发布者提示。',
     '',

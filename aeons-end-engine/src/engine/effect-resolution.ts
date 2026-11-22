@@ -4074,6 +4074,11 @@ export function createEffectResolver(services: EffectResolutionServices) {
         resolution.effectPlayerId = resolution.sourcePlayerId ?? currentPlayerId
       }
       messages.push(`Discarded ${removed.map(id => getCard(id).name).join(', ')}`)
+      if (removed.length > 0) {
+        // The engine state is already updated; pause dependent effects until the UI finishes this flight.
+        addRemainingEffects(resolution, [{ kind: 'await_card_motions' }])
+        return [...messages, ...runEffectResolution(g, resolution)]
+      }
       continue
     }
 
@@ -4093,6 +4098,10 @@ export function createEffectResolver(services: EffectResolutionServices) {
       }
       const removed = discardCollectiveCards(g, candidates)
       messages.push(`Players collectively discard ${removed.map(id => getCard(id).name).join(', ')}`)
+      if (removed.length > 0) {
+        addRemainingEffects(resolution, [{ kind: 'await_card_motions' }])
+        return [...messages, ...runEffectResolution(g, resolution)]
+      }
       continue
     }
 

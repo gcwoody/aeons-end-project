@@ -2,9 +2,16 @@
 chcp 65001 >nul
 setlocal
 title Aeon's End Digital - 本地启动器
-for %%I in ("%~dp0.") do set "PROJECT_ROOT=%%~fI"
-set "UPDATER=%PROJECT_ROOT%\update-local-demo.ps1"
-set "LAUNCHER=%PROJECT_ROOT%\play-local-demo.ps1"
+for %%I in ("%~dp0.") do set "SCRIPT_DIR=%%~fI"
+if exist "%SCRIPT_DIR%\local-demo-site\index.html" (
+  set "PROJECT_ROOT=%SCRIPT_DIR%"
+) else (
+  for %%I in ("%SCRIPT_DIR%\..") do set "PROJECT_ROOT=%%~fI"
+)
+set "SUPPORT_DIR=%SCRIPT_DIR%"
+if not exist "%SUPPORT_DIR%\play-local-demo.ps1" set "SUPPORT_DIR=%PROJECT_ROOT%\windows-cmd-launcher"
+set "UPDATER=%SUPPORT_DIR%\update-local-demo.ps1"
+set "LAUNCHER=%SUPPORT_DIR%\play-local-demo.ps1"
 echo.
 echo 正在启动 Aeon's End Digital...
 if not exist "%LAUNCHER%" goto missing

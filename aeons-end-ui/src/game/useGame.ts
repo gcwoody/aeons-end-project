@@ -2017,6 +2017,13 @@ async function finishPendingPlayCardFlight(
   cardMotionHandDisplay.takePendingPlayFlight()
   const releaseMotion = beginCardMotionBatch()
   let zone = getPendingPlayCardZone(pending)
+  // A play-triggered decision can switch the displayed Mage. Once it settles,
+  // Vue renders the card in Played Zone before the queued flight may start.
+  // Hide that destination now so the held hand placeholder and the real card
+  // are never visible at the same time while the shared motion queue is busy.
+  await nextTick()
+  zone = getPendingPlayCardZone(pending) ?? zone
+  hidePendingPlayCardDestination(pending)
   let destinationVisibility = pending.hiddenDestinationVisibility
   let destination = pending.hiddenDestination
   const promise = enqueueCardMotion(async () => {
@@ -2715,6 +2722,14 @@ async function resumePendingCardMotionBarrier() {
     game, decision.id, { kind: 'await_card_motions', accepted: true },
   ))
   messages.forEach(message => pushLog(message, 'info'))
+  if (sequence !== undoSequenceId || state.game !== game) return
+  if (!game.pendingDecision && !game.pendingEffect) {
+    // The original decision handler may have tried to release a played-card
+    // placeholder while this motion barrier was still pending. Retry after the
+    // barrier continuation has fully settled so the source cannot remain in hand.
+    const pendingPlayMotion = await finishPendingPlayCardFlight(null)
+    if (pendingPlayMotion) await pendingPlayMotion.promise
+  }
 }
 function clearPendingAttachCardFlight() {
   const hold = pendingAttachCardFlight?.destinationHold

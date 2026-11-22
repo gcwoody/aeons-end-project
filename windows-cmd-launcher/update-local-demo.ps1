@@ -136,7 +136,7 @@ function Remove-ContainedTree([string] $relativePath) {
 }
 
 function Test-AllowedPayloadPath([string] $relativePath) {
-  if ($relativePath -eq 'play-local-demo.ps1') { return $true }
+  if ($relativePath -eq 'windows-cmd-launcher/play-local-demo.ps1') { return $true }
   if ($relativePath.StartsWith('local-demo-site/', [System.StringComparison]::OrdinalIgnoreCase)) {
     return $true
   }
@@ -266,6 +266,73 @@ function Test-ExistingLocalServer {
   return $false
 }
 
+function Get-RemoteManifestBytes([string] $url, [int] $timeoutMilliseconds) {
+  $request = [System.Net.HttpWebRequest]([System.Net.WebRequest]::Create($url))
+  $request.Method = 'GET'
+  $request.UserAgent = 'AeonsEndDigital-LocalUpdater/1.0'
+  $request.Timeout = $timeoutMilliseconds
+  $request.ReadWriteTimeout = $timeoutMilliseconds
+  $timer = [System.Diagnostics.Stopwatch]::StartNew()
+  $responseResult = $null
+  $response = $null
+  $memory = New-Object System.IO.MemoryStream
+
+  try {
+    $responseResult = $request.BeginGetResponse($null, $null)
+    $responseReceived = $false
+    while ($timer.ElapsedMilliseconds -lt $timeoutMilliseconds) {
+      $remainingMilliseconds = $timeoutMilliseconds - [int]$timer.ElapsedMilliseconds
+      if ($remainingMilliseconds -le 0) { break }
+      $remainingSeconds = [int][Math]::Ceiling($remainingMilliseconds / 1000.0)
+      Write-Host ("正在连接 GitHub 校验版本，剩余 {0} 秒..." -f $remainingSeconds) -ForegroundColor Cyan
+      $waitMilliseconds = [Math]::Min(1000, $remainingMilliseconds)
+      if ($responseResult.AsyncWaitHandle.WaitOne([int]$waitMilliseconds, $false)) {
+        $responseReceived = $true
+        break
+      }
+    }
+
+    if (-not $responseReceived) {
+      $request.Abort()
+      throw 'GitHub 版本清单连接超时。'
+    }
+
+    $response = $request.EndGetResponse($responseResult)
+    $responseStream = $response.GetResponseStream()
+    $buffer = New-Object byte[] 65536
+    while ($true) {
+      $remainingMilliseconds = $timeoutMilliseconds - [int]$timer.ElapsedMilliseconds
+      if ($remainingMilliseconds -le 0) {
+        $request.Abort()
+        throw 'GitHub 版本清单读取超时。'
+      }
+
+      $readResult = $responseStream.BeginRead($buffer, 0, $buffer.Length, $null, $null)
+      $readWaitHandle = $readResult.AsyncWaitHandle
+      try {
+        if (-not $readWaitHandle.WaitOne([int]$remainingMilliseconds, $false)) {
+          $request.Abort()
+          throw 'GitHub 版本清单读取超时。'
+        }
+        $bytesRead = $responseStream.EndRead($readResult)
+      } finally {
+        $readWaitHandle.Close()
+      }
+
+      if ($bytesRead -le 0) { break }
+      $memory.Write($buffer, 0, $bytesRead)
+      if ($memory.Length -gt 4194304) { throw 'GitHub 版本清单过大。' }
+    }
+
+    return ,$memory.ToArray()
+  } finally {
+    if ($response) { $response.Close() }
+    $memory.Close()
+    if ($responseResult) { $responseResult.AsyncWaitHandle.Close() }
+    $timer.Stop()
+  }
+}
+
 function Invoke-LocalUpdate {
   $hasLocalSite = Test-Path -LiteralPath (Join-Path $script:RootPath 'local-demo-site\index.html') -PathType Leaf
   $hasLocalImages = Test-Path -LiteralPath (Join-Path $script:RootPath 'image-database') -PathType Container
@@ -288,18 +355,16 @@ function Invoke-LocalUpdate {
     }
 
     try { [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]3072 } catch { }
-    $script:Client = New-Object System.Net.WebClient
-    $script:Client.Headers.Add('User-Agent', 'AeonsEndDigital-LocalUpdater/1.0')
-    Write-Host '正在连接 GitHub 更新源并读取版本清单...' -ForegroundColor Cyan
-    $manifestBytes = $script:Client.DownloadData($script:RepositoryContentBaseUrl + '/local-update-manifest.tsv')
+    Write-Host 'GitHub 连接校验限时 3 秒；超时后将直接使用本地游戏。' -ForegroundColor Cyan
+    $manifestBytes = Get-RemoteManifestBytes ($script:RepositoryContentBaseUrl + '/windows-cmd-launcher/local-update-manifest.tsv') 3000
     if ($manifestBytes.Length -gt 4194304) { throw 'The update manifest is unexpectedly large.' }
     $remoteManifest = ConvertTo-UpdateManifest ([System.Text.Encoding]::UTF8.GetString($manifestBytes))
 
     $packageManifest = $null
-    $packageManifestPath = Join-Path $script:RootPath 'local-update-manifest.tsv'
+    $packageManifestPath = Join-Path $script:RootPath 'windows-cmd-launcher\local-update-manifest.tsv'
     if (Test-Path -LiteralPath $packageManifestPath -PathType Leaf) {
       try {
-        Assert-NoReparsePoints 'local-update-manifest.tsv' $true
+        Assert-NoReparsePoints 'windows-cmd-launcher/local-update-manifest.tsv' $true
         $packageManifest = ConvertTo-UpdateManifest ([System.IO.File]::ReadAllText($packageManifestPath, [System.Text.Encoding]::UTF8))
       } catch {
         Write-Host '压缩包内的版本记录无法读取，将继续按旧版方式检查。' -ForegroundColor Yellow
@@ -367,6 +432,10 @@ function Invoke-LocalUpdate {
       Write-Host ("发现 {0} 个文件需要更新，正在下载并校验..." -f $entriesToDownload.Count) -ForegroundColor Cyan
     } else {
       Write-Host '文件内容没有变化，正在更新本地版本记录...' -ForegroundColor Cyan
+    }
+    if ($entriesToDownload.Count -gt 0) {
+      $script:Client = New-Object System.Net.WebClient
+      $script:Client.Headers.Add('User-Agent', 'AeonsEndDigital-LocalUpdater/1.0')
     }
     foreach ($entry in $entriesToDownload) {
       $stageRelativePath = $stagePrefix + 'payload/' + $entry.RelativePath

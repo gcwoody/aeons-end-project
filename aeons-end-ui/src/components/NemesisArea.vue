@@ -88,7 +88,8 @@ const specificTopCardAffordable = computed(() => {
   if (!game || !cardId || !player) return false
   const card = getCard(cardId)
   const spendType = card.type === 'gem' || card.type === 'spell' || card.type === 'relic' ? card.type : 'general'
-  const cost = card.cost + (game.nemesis.type === 'the_timeless' ? 1 : 0)
+  const specificPileKind = getNemesisDefinition(game.nemesis.definitionId)?.specificPileKind
+  const cost = card.cost + (specificPileKind === 'exiled' ? 1 : 0)
   return getSpendableAether(player, spendType) >= cost
 })
 const specificTopCardActionLabel = computed(() => {
@@ -399,6 +400,8 @@ onBeforeUnmount(() => {
 
         <div class="nemesis-pile-column" aria-label="Nemesis decks">
           <NemesisSpecificPile
+            :class="{ 'end-turn-attention': state.endTurnActionHint?.targetId === 'nemesis-specific-pile' }"
+            :data-main-action-id="state.endTurnActionHint?.targetId === 'nemesis-specific-pile' ? 'nemesis-specific-pile' : undefined"
             :label="presentation.specificDeck.label"
             :enabled="presentation.specificDeck.enabled"
             :card-count="specificDeckCardCount"
